@@ -1,0 +1,54 @@
+/* עיצוב חלונית הצד בלבד, בסגנון Claude: רקע לבן, קווים דקים, כפתורים אפורים ומתגים כחולים, כתב קטן, תמיד בהיר.
+   הכול נכנס בגובה החלונית; רק הטקסט עצמו נגלל בתוך התיבה שלו.
+   נטען אחרי העיצוב שבתבנית (build_extension.py), כך שהגרסה העצמאית לא משתנה. */
+:root{color-scheme:light;--bg:#fff;--card:#fff;--ink:#1f1e1d;--muted:#73726c;--accent:#1f1e1d;--accent-2:#f0efec;--line:#e6e5e0;--hl:#f6e7c8;--soft:#f4f4f1;--blue:#2c7de0}
+
+html,body{height:100%}
+body{font-family:"Segoe UI",system-ui,Arial,sans-serif;font-size:13px;line-height:1.4}
+/* אם פותחים טפסי הגדרות בחלונית נמוכה מאוד — הגלילה היא רק שם, כדי ששום דבר לא ייחתך */
+.wrap{max-width:none;height:100vh;padding:0 12px 8px;display:flex;flex-direction:column;overflow-y:auto}
+h1{font-size:14px;font-weight:600;margin:0 -12px 8px;padding:8px 12px;border-bottom:1px solid var(--line);flex:none}
+.card{border:0;border-radius:0;padding:0;flex:1 0 auto;height:0;min-height:max-content;display:flex;flex-direction:column}
+.card>*{flex:none}
+
+/* אזור הטקסט תופס את כל המקום שנשאר */
+.card>#editBox,.card>#reader{flex:1 1 0;min-height:58px}
+#editBox textarea{display:block;width:100%;height:100%;min-height:0;resize:none}
+textarea{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.55;background:var(--card)}
+textarea:focus,select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+#reader{margin-top:0;max-height:none;font-size:14px;line-height:1.75;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+
+.bar{gap:5px;margin-top:8px}
+button{font-size:12px;line-height:1.3;padding:5px 9px;border:1px solid transparent;border-radius:8px;background:var(--soft)}
+button:hover{border-color:var(--line);background:var(--accent-2)}
+button:disabled:hover{border-color:transparent;background:var(--soft)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
+button.primary:hover{background:var(--accent);border-color:var(--accent);opacity:.88}
+
+.ctl{font-size:12px;gap:5px}
+select{font-size:12px;padding:3px 6px;border-radius:8px}
+input[type=range]{width:76px;accent-color:var(--blue)}
+
+.progress{height:3px;margin-top:8px}
+.progress>div{background:var(--blue)}
+#status{font-size:12px;margin-top:4px;min-height:1.4em}
+#note:empty{display:none}
+.hint{font-size:11px;line-height:1.4;margin-top:4px}
+.hint a{color:var(--blue)}
+
+/* שורות הגדרה כמו בחלון ההגדרות של Claude */
+#autoBox,#keyBox,#sysBox{border-top:1px solid var(--line);margin-top:6px;padding-top:6px;font-size:12px}
+#autoBox label{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--ink)}
+#autoClaude{appearance:none;order:2;flex:none;width:30px;height:18px;margin:0;border-radius:9px;background:var(--line);position:relative;cursor:pointer;transition:background .15s}
+#autoClaude::after{content:"";position:absolute;top:2px;right:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+#autoClaude:checked{background:var(--blue)}
+#autoClaude:checked::after{transform:translateX(-12px)}
+/* !important: בתבנית יש לכפתורים ולשדה האלה גודל כתוב על האלמנט עצמו */
+#keyBox button,#sysBox button,#keyInput{font-size:12px!important;padding:4px 9px!important}
+#keyForm,#sysForm{font-size:11px}
+#keyForm>div,#sysForm>div{margin-top:4px!important}
+#sysInput{min-height:70px!important;height:80px;font-size:12px!important;resize:vertical}
+
+/* חלונית נמוכה: שורת קיצורי המקלדת יורדת כדי לפנות מקום */
+@media (max-height:620px){.card>.hint:not([id]){display:none}}
+h1 .ic{width:17px;height:17px}

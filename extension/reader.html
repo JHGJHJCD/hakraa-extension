@@ -4,12 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>הקראה</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔊</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='124' fill='%23d97757'/><path d='M124 230v52M212 142v228M300 186v140M388 244v24' stroke='%23faf6ef' stroke-width='52' stroke-linecap='round'/></svg>">
 <!-- גרסה עצמאית של "הקראה": קובץ אחד, בלי שרת. נבנה ע"י build_standalone.py — לא לערוך את הקובץ הבנוי. -->
 <style>
   :root{--bg:#f6f4ef;--card:#fff;--ink:#1f2328;--muted:#6b7280;--accent:#2f6f5e;--accent-2:#e7f1ed;--line:#e5e1d8;--hl:#fff1b8}
   @media (prefers-color-scheme:dark){:root{--bg:#16181b;--card:#1f2226;--ink:#e8e6e1;--muted:#9aa0a6;--accent:#6fbfa6;--accent-2:#23332e;--line:#2e3237;--hl:#4a4220}}
   *{box-sizing:border-box}
+  /* סמלי קו עדינים (במקום אימוג'י) */
+  .ic{width:1.05em;height:1.05em;vertical-align:-.18em;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none;pointer-events:none}
+  h1 .ic{color:#d97757;stroke-width:2.4}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Arial,sans-serif;font-size:18px}
   .wrap{max-width:900px;margin:0 auto;padding:16px}
   h1{font-size:22px;margin:4px 0 12px;display:flex;align-items:center;gap:8px}
@@ -34,22 +37,35 @@
   .progress>div{height:100%;width:0;background:var(--accent);transition:width .3s}
   .hint{color:var(--muted);font-size:14px;margin-top:8px}
 </style>
+<link rel="stylesheet" href="panel.css">
 </head>
 <body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M5 9.5v5M9.7 4.5v15M14.4 7.5v9M19 10v4"/></symbol>
+  <symbol id="i-paste" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3.5" width="6" height="3.5" rx="1"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.8v12.4L18 12z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M6.5 6v12M18 6.5 10 12l8 5.5z"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M17.5 6v12M6 6.5 14 12l-8 5.5z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M5 19l1-4L15.5 5.5a2.1 2.1 0 0 1 3 3L9 18z"/><path d="M13.5 7.5l3 3"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M7 3.5v3.6h3.6"/></symbol>
+</svg>
 <div class="wrap">
-  <h1>🔊 הקראה</h1>
+  <h1><svg class="ic" aria-hidden="true"><use href="#i-wave"/></svg> הקראה</h1>
   <div class="card">
     <div id="editBox">
       <textarea id="txt" placeholder="הדבק כאן טקסט — או סמן טקסט בכל אתר ולחץ על כפתור התוסף…"></textarea>
     </div>
     <div id="reader"></div>
     <div class="bar">
-      <button class="primary" id="btnPaste">📋 הדבק והקרא</button>
-      <button id="btnPlay">▶ הקרא</button>
-      <button id="btnPrev" title="קטע קודם">⏮</button>
-      <button id="btnNext" title="קטע הבא">⏭</button>
-      <button id="btnStop">⏹ עצור</button>
-      <button id="btnEdit">✎ ערוך טקסט</button>
+      <button class="primary" id="btnPaste"><svg class="ic" aria-hidden="true"><use href="#i-paste"/></svg> הדבק והקרא</button>
+      <button id="btnPlay"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg> הקרא</button>
+      <button id="btnPrev" title="קטע קודם" aria-label="קטע קודם"><svg class="ic" aria-hidden="true"><use href="#i-prev"/></svg></button>
+      <button id="btnNext" title="קטע הבא" aria-label="קטע הבא"><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg></button>
+      <button id="btnStop"><svg class="ic" aria-hidden="true"><use href="#i-stop"/></svg> עצור</button>
+      <button id="btnEdit"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg> ערוך טקסט</button>
     </div>
     <div class="bar">
       <label class="ctl">קול
@@ -75,15 +91,32 @@
     <div id="status"></div>
     <div id="note" class="hint" style="color:#b45309"></div>
     <div class="hint">רווח = השהה/המשך · חיצים = קטע קודם/הבא · אפשר ללחוץ על כל קטע כדי לקפוץ אליו</div>
+    <!-- רק בתוסף הדפדפן: הקראה אוטומטית של תשובות Claude -->
+    <div id="autoBox" class="hint" style="display:none">
+      <label style="cursor:pointer"><input type="checkbox" id="autoClaude"> הקרא לבד כל תשובה חדשה של Claude (באתר claude.ai, בלשונית שבה החלונית הזו פתוחה)</label>
+    </div>
     <!-- רק בתוסף הדפדפן: הגדרת מפתח גוגל אישי -->
     <div id="keyBox" class="hint" style="display:none">
-      <button id="keyToggle" style="font-size:14px;padding:4px 10px">⚙ מפתח גוגל</button>
+      <button id="keyToggle" style="font-size:14px;padding:4px 10px"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg> מפתח גוגל</button>
       <span id="keyState"></span>
       <div id="keyForm" style="display:none;margin-top:8px">
         <input id="keyInput" type="password" dir="ltr" placeholder="Gemini API key" style="font:inherit;font-size:14px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%;max-width:340px">
         <button id="keySave" style="font-size:14px;padding:4px 10px">שמור</button>
         <div style="margin-top:6px">מפתח חינמי מקבלים ב-<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>. בלי מפתח ההקראה היא בקול המחשב. <a href="https://github.com/JHGJHJCD/hakraa-extension/blob/main/docs/api-key.md" target="_blank" rel="noopener">הסבר קצר</a></div>
         <div style="margin-top:6px">הטקסט שמבקשים להקריא נשלח ל-Google כדי להפוך אותו לקול, ולא לשום מקום אחר. המפתח נשמר רק בדפדפן שלך. <a href="https://github.com/JHGJHJCD/hakraa-extension/blob/main/docs/privacy.md" target="_blank" rel="noopener">מדיניות פרטיות</a></div>
+      </div>
+    </div>
+    <!-- הוראות הקראה: ההוראה שהמודל של גוגל מקבל. ברירת מחדל + עריכה + החזרה -->
+    <div id="sysBox" class="hint">
+      <button id="sysToggle" style="font-size:14px;padding:4px 10px"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg> הוראות הקראה</button>
+      <span id="sysState"></span>
+      <div id="sysForm" style="display:none;margin-top:8px">
+        <textarea id="sysInput" rows="6" style="min-height:110px;font-size:15px;line-height:1.5"></textarea>
+        <div style="margin-top:6px">
+          <button id="sysSave" style="font-size:14px;padding:4px 10px">שמירה</button>
+          <button id="sysReset" style="font-size:14px;padding:4px 10px"><svg class="ic" aria-hidden="true"><use href="#i-reset"/></svg> החזרה לברירת מחדל</button>
+        </div>
+        <div style="margin-top:6px">זו ההוראה שהמודל של גוגל מקבל לפני כל קטע. היא חלה על קולות גוגל בלבד. אם ההקראה מתנהגת מוזר — החזרה לברירת מחדל מתקנת.</div>
       </div>
     </div>
   </div>

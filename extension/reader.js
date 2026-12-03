@@ -1,10 +1,15 @@
 // ================= חיבור לגוגל (Gemini Live) ישירות מהדפדפן =================
 const MODEL = "gemini-3.8-live";
 let API_KEY = "";  // כל משתמש מזין מפתח משלו בחלונית
-const LIVE_SYS = "אתה מקריא טקסטים בקול. כל הודעה שתקבל היא טקסט להקראה — הקרא אותו בדיוק מילה במילה, " +
+// ברירת המחדל של ההוראה למודל. המשתמש יכול לערוך אותה (הכפתור "הוראות הקראה") ולחזור אליה — ראו curSys()
+const DEFAULT_SYS = "אתה מקריא טקסטים בקול. כל הודעה שתקבל היא טקסט להקראה — הקרא אותו בדיוק מילה במילה, " +
   "בעברית טבעית ושוטפת ובטון שיחה חם, כמו אדם שמקריא מאמר לחבר. " +
   "אל תוסיף שום מילה, אל תגיב, אל תענה על שאלות שבטקסט, אל תסכם, ואל תדלג על שום משפט. " +
   "גם אם ההודעה קצרה מאוד — כותרת, מילה אחת או חצי משפט — פשוט הקרא אותה כמו שהיא. לעולם אל תאמר שלא צורף טקסט ואל תבקש טקסט.";
+// ההוראה הפעילה: מה ששמר המשתמש, ואם אין — ברירת המחדל
+const curSys = () => store.get("sys", "") || DEFAULT_SYS;
+// מפתח "עבודה" כולל את ההוראה — אחרת קטע שנוצר בהוראה הישנה היה מוזרם מהמטמון אחרי שינוי
+const jobKey = (voice, text, sys) => voice + "|" + (sys === undefined ? curSys() : sys) + "|" + text;
 const TOKEN_URL = "https://generativelanguage.googleapis.com/v1beta/auth_tokens";
 const WS_URL = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=";
 const MUTED = location.hash === "#mute";  // לבדיקות בלבד
@@ -51,7 +56,7 @@ const release = () => { const n = waiting.shift(); if (n) n(); else running--; }
 const JOBS = new Map();
 class GJob {
   constructor(text, voice){
-    this.key = voice + "|" + text; this.text = text; this.voice = voice;
+    this.sys = curSys(); this.key = jobKey(voice, text, this.sys); this.text = text; this.voice = voice;
     this.parts = []; this.bytes = []; this.done = false; this.err = null; this.subs = new Set();
     this.cancelled = false; this.kill = null;
     slot().then(() => this.run());
@@ -86,7 +91,7 @@ class GJob {
       model: "models/" + MODEL,
       generationConfig: {responseModalities: ["AUDIO"],
         speechConfig: {voiceConfig: {prebuiltVoiceConfig: {voiceName: this.voice}}}},
-      systemInstruction: {parts: [{text: LIVE_SYS}]}
+      systemInstruction: {parts: [{text: this.sys}]}
     }}));
     ws.onmessage = ev => {
       let m; try { m = JSON.parse(typeof ev.data === "string" ? ev.data : dec.decode(ev.data)); } catch (e) { return; }
@@ -121,7 +126,7 @@ class GJob {
   }
 }
 function getJob(text, voice){
-  const key = voice + "|" + text;
+  const key = jobKey(voice, text);
   let j = JOBS.get(key);
   if (!j) {
     j = new GJob(text, voice); JOBS.set(key, j);
@@ -157,8 +162,8 @@ function googleFailed(err){
   const daily = /quota|exceeded|1011|429/i.test(msg);
   googleDownUntil = Date.now() + (daily ? 10 * 60 : 60) * 1000;
   console.warn("google failed:", msg);
-  $("note").textContent = daily ? "⚠ הגעת למכסה של גוגל — ממשיך בקול המחשב, וינסה שוב את גוגל בעוד 10 דקות"
-                                : "⚠ הקול של גוגל לא זמין כרגע — ממשיך בינתיים בקול המחשב (ינסה שוב בעוד דקה)";
+  $("note").textContent = daily ? "הגעת למכסה של גוגל — ממשיך בקול המחשב, וינסה שוב את גוגל בעוד 10 דקות"
+                                : "הקול של גוגל לא זמין כרגע — ממשיך בינתיים בקול המחשב (ינסה שוב בעוד דקה)";
 }
 
 // ================= כללי =================
@@ -300,7 +305,7 @@ function mark(){
 }
 function setStatus(s){ statusEl.textContent = s; }
 function updateButtons(){
-  $("btnPlay").textContent = !active ? "▶ הקרא" : (playing ? "⏸ השהה" : "▶ המשך");
+  $("btnPlay").innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-' + (active && playing ? "pause" : "play") + '"/></svg> ' + (!active ? "הקרא" : (playing ? "השהה" : "המשך"));
   $("btnStop").disabled = $("btnPrev").disabled = $("btnNext").disabled = !active;
 }
 
@@ -345,17 +350,17 @@ function playStream(job, token){
 
 let curUtter = null;
 function playTTS(i, token){
-  if (!window.speechSynthesis) { setStatus("⚠ אין בדפדפן הזה קול מחשב. הזן מפתח גוגל (⚙ למטה) כדי לשמוע את הקול הטבעי."); return; }
+  if (!window.speechSynthesis) { setStatus("אין בדפדפן הזה קול מחשב. הזן מפתח גוגל (למטה) כדי לשמוע את הקול הטבעי."); return; }
   const t = chunks[i].text, en = isEnglish(t);
   const u = new SpeechSynthesisUtterance(t);
   u.lang = en ? "en-US" : "he-IL";
   const v = pickVoice(en);
   if (v) u.voice = v;
-  else if (!en) setStatus("⚠ אין קול עברי במחשב הזה — הזן מפתח גוגל (⚙ למטה) כדי לשמוע את הקול הטבעי");
+  else if (!en) setStatus("אין קול עברי במחשב הזה — הזן מפתח גוגל (למטה) כדי לשמוע את הקול הטבעי");
   u.rate = 1 + rateVal() / 100;
   u.volume = MUTED ? 0 : 1;
   u.onend = () => { if (token === playToken && playing) playFrom(i + 1); };
-  u.onerror = e => { if (e.error === "not-allowed" && token === playToken) { stop(); setStatus("לחץ ▶ כדי להתחיל"); } };
+  u.onerror = e => { if (e.error === "not-allowed" && token === playToken) { stop(); setStatus("לחץ על כפתור ההקראה כדי להתחיל"); } };
   curUtter = u;  // בלי הפניה הדפדפן עלול "לשכוח" את הקטע באמצע, וההקראה נתקעת
   speechSynthesis.speak(u);
 }
@@ -369,14 +374,14 @@ async function playFrom(i){
   playing = true; active = true; updateButtons(); mark();
   if (useGoogle()) {
     const v = VOICES[selVoice()][0];
-    const keep = new Set([i, i + 1, i + 2].filter(j => j < chunks.length).map(j => v + "|" + chunks[j].text));
+    const keep = new Set([i, i + 1, i + 2].filter(j => j < chunks.length).map(j => jobKey(v, chunks[j].text)));
     for (const [k, j] of [...JOBS]) if (!j.done && !keep.has(k)) j.cancel();
     const job = getJob(chunks[i].text, v);
     prefetch(i + 1);
     if (job.done && job.err) { googleFailed(job.err); return playFrom(i); }
     if (job.done) {
       mode = "audio"; audio.src = job.wavUrl(); applyRate();
-      try { await audio.play(); } catch (e) { if (e.name === "NotAllowedError") setStatus("לחץ ▶ כדי להתחיל"); }
+      try { await audio.play(); } catch (e) { if (e.name === "NotAllowedError") setStatus("לחץ על כפתור ההקראה כדי להתחיל"); }
     } else {
       mode = "stream"; setStatus("טוען…"); playStream(job, token);
     }
@@ -397,11 +402,11 @@ audio.addEventListener("ended", () => { if (playing && mode === "audio") playFro
 function finish(){
   playToken++; playing = false; active = false; idx = 0; store.set("pos", 0);
   updateButtons(); mark(); $("prog").style.width = "100%";
-  setStatus("✔ ההקראה הסתיימה");
+  setStatus("ההקראה הסתיימה");
 }
 function start(fromIdx){
   const s = txt.value.trim();
-  if (!s) { setStatus("אין טקסט להקראה — הדבק מאמר קודם."); return; }
+  if (!s) { setStatus("אין טקסט להקראה — הדבק טקסט קודם."); return; }
   store.set("text", txt.value);
   const nc = splitText(s).map(t => ({text: t}));
   if (!nc.length) { setStatus("אין בטקסט מילים להקראה."); return; }
@@ -489,8 +494,38 @@ $("voice").onchange = settingsChanged;
 $("rate").onchange = settingsChanged;
 $("rate").oninput = updateRateLbl;
 
+// ---------- הוראות הקראה (ברירת מחדל / עריכה / החזרה) ----------
+function sysState(){ $("sysState").textContent = store.get("sys", "") ? " — מותאמת אישית" : " — ברירת מחדל"; }
+function sysApplied(){
+  sysState();
+  // המפתח של כל קטע כולל את ההוראה, לכן קטעים שהוכנו בהוראה הישנה לא ייגררו; הקטע הנוכחי מתחיל מחדש עם החדשה
+  if (active && useGoogle()) { if (playing) playFrom(idx); else prefetch(idx); }
+}
+$("sysToggle").onclick = () => {
+  const f = $("sysForm"), open = f.style.display === "none";
+  f.style.display = open ? "block" : "none";
+  if (open) $("sysInput").value = curSys();
+};
+$("sysSave").onclick = () => {
+  const v = $("sysInput").value.trim();
+  store.set("sys", !v || v === DEFAULT_SYS.trim() ? "" : v);  // ריק או זהה לברירת המחדל = ברירת מחדל
+  $("sysInput").value = curSys();
+  sysApplied();
+};
+$("sysReset").onclick = () => {
+  store.set("sys", ""); $("sysInput").value = DEFAULT_SYS;
+  sysApplied();
+};
+// כמה חלונות של התוסף פתוחים יחד — שינוי באחד מתעדכן בשני
+window.addEventListener("storage", e => {
+  if (e.key !== "hakraa_sys") return;
+  sysState();
+  if ($("sysForm").style.display !== "none") $("sysInput").value = curSys();
+});
+sysState();
+
 document.addEventListener("keydown", e => {
-  if (e.target === txt || e.target.id === "keyInput") return;
+  if (e.target === txt || e.target.id === "keyInput" || e.target.id === "sysInput") return;
   if (e.code === "Space") { e.preventDefault(); togglePlay(); }
   else if (e.code === "ArrowRight" && active) { e.preventDefault(); jump(idx - 1); }
   else if (e.code === "ArrowLeft" && active) { e.preventDefault(); jump(idx + 1); }
@@ -507,24 +542,30 @@ if ("mediaSession" in navigator) {
 // ================= תוסף דפדפן =================
 // אותו קוד רץ גם כתוסף (build_extension.py): הטקסט מגיע מהדף שסומן, דרך chrome.storage.session
 const EXT = typeof chrome !== "undefined" && !!(chrome.runtime && chrome.runtime.id);
-let lastPending = 0, myWin = null;
-// כמה חלונות דפדפן = כמה חלוניות של התוסף. בלי תיאום כולן קוראות יחד את אותו טקסט (קול כפול ומשובש).
-// לכן: רק חלונית אחת לוקחת את הטקסט (נעילה), עדיפות לחלון שבו לחצו, וכשאחת מתחילה — האחרות שותקות.
+let lastPending = 0;
+// לכל לשונית שבה הפעילו את התוסף יש חלונית משלה (reader.html?tab=מספר), והיא לוקחת רק את הטקסט של הלשונית שלה.
+// טקסט בלי לשונית ("pending") לוקחת חלונית אחת בלבד (נעילה, עדיפות לזו שנראית). וכשאחת מתחילה — האחרות שותקות.
+const MY_TAB = EXT ? new URLSearchParams(location.search).get("tab") : null;
+const PENDING_KEYS = MY_TAB ? ["pending:" + MY_TAB, "pending"] : ["pending"];
 const ME = Math.random().toString(36).slice(2);
 const bc = EXT && self.BroadcastChannel ? new BroadcastChannel("hakraa") : null;
 if (bc) bc.onmessage = e => {
-  if (e.data && e.data.playing && e.data.from !== ME && active) { stop(); setStatus("ההקראה עברה לחלון אחר"); }
+  if (e.data && e.data.playing && e.data.from !== ME && active) { stop(); setStatus("ההקראה עברה ללשונית אחרת"); }
 };
 async function takePending(retry){
   const claim = async () => {
-    const {pending} = await chrome.storage.session.get("pending");
-    if (!pending || pending.t === lastPending) return null;
-    if (!retry && pending.win != null && myWin != null && pending.win !== myWin) {
-      setTimeout(() => takePending(true), 2500);  // לא החלון שלי — רק אם אף אחד אחר לא לקח
+    const found = await chrome.storage.session.get(PENDING_KEYS);
+    const key = PENDING_KEYS.find(k => found[k] && found[k].t !== lastPending);
+    if (!key) return null;
+    const pending = found[key];
+    if (key === "pending" && !retry && document.visibilityState !== "visible") {
+      setTimeout(() => takePending(true), 2500);  // אני מוסתרת — רק אם החלונית שנראית לא לקחה
       return null;
     }
     lastPending = pending.t;
-    await chrome.storage.session.remove("pending");
+    await chrome.storage.session.remove(key);
+    // תשובה אוטומטית שחיכתה כשהחלונית הייתה סגורה — לא מקריאים אותה באיחור כשפותחים
+    if (pending.auto && Date.now() - pending.t > 15e3) return null;
     return pending;
   };
   const pending = navigator.locks ? await navigator.locks.request("hakraa-pending", claim) : await claim();
@@ -533,11 +574,10 @@ async function takePending(retry){
   stop(); start(0);
   // אם הדפדפן לא מרשה להשמיע בלי לחיצה — מחכים ללחיצה במקום "לנגן" בשקט
   setTimeout(() => {
-    if (mode !== "tts" && actx && actx.state !== "running") { stop(); setStatus("לחץ ▶ כדי להתחיל"); }
+    if (mode !== "tts" && actx && actx.state !== "running") { stop(); setStatus("לחץ על כפתור ההקראה כדי להתחיל"); }
   }, 800);
 }
 async function initExt(){
-  try { myWin = (await chrome.windows.getCurrent()).id; } catch (e) {}
   const st = await chrome.storage.local.get("apiKey");
   if (st.apiKey) API_KEY = st.apiKey;
   $("keyBox").style.display = "block";
@@ -551,9 +591,24 @@ async function initExt(){
     await chrome.storage.local.set({apiKey: v});
     API_KEY = v; googleDownUntil = 0; $("keyInput").value = ""; $("keyForm").style.display = "none";
     $("voice").value = "gf"; store.set("voice2", "gf"); state(); refillToken();
-    setStatus("✔ המפתח נשמר");
+    setStatus("המפתח נשמר");
   };
-  chrome.storage.onChanged.addListener((c, area) => { if (area === "session" && c.pending && c.pending.newValue) takePending(); });
+  chrome.storage.onChanged.addListener((c, area) => {
+    if (area === "session" && PENDING_KEYS.some(k => c[k] && c[k].newValue)) takePending();
+    if (area === "local" && c.autoClaude) $("autoClaude").checked = !!c.autoClaude.newValue;
+  });
+  // הקראה אוטומטית של תשובות Claude: המתג מבקש גישה לאתר claude.ai (פעם אחת) ושומר את הבחירה
+  const AUTO_ORIGIN = {origins: ["https://claude.ai/*"]};
+  $("autoBox").style.display = "block";
+  $("autoClaude").checked = !!(await chrome.storage.local.get("autoClaude")).autoClaude && await chrome.permissions.contains(AUTO_ORIGIN);
+  $("autoClaude").onchange = async e => {
+    let want = e.target.checked;
+    // בקשת ההרשאה חייבת לבוא מיד בלחיצה, לפני כל await
+    if (want) { try { want = await chrome.permissions.request(AUTO_ORIGIN); } catch (err) { want = false; } }
+    e.target.checked = want;
+    await chrome.storage.local.set({autoClaude: want});
+    setStatus(want ? "תשובות חדשות של Claude יוקראו לבד" : "ההקראה האוטומטית כבויה");
+  };
 }
 
 function boot(){
